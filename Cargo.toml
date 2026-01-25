@@ -6,6 +6,7 @@ authors = ["Sol Astrius Phoenix <me@danielsol.dev>"]
 description = "Rust client for amdm.ru with Russian lyrics stress marking and meter analysis"
 license = "MIT"
 readme = "README.md"
+homepage = "https://github.com/SolAstrius/amdm-rs"
 repository = "https://github.com/SolAstrius/amdm-rs"
 keywords = ["russian", "lyrics", "chords", "stress", "nlp"]
 categories = ["text-processing", "parser-implementations"]
