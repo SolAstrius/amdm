@@ -1,4 +1,4 @@
-# amdm-rs
+# amdm
 
 Rust client for [amdm.ru](https://amdm.ru) (Russian guitar chord database) with Russian lyrics stress marking and meter analysis.
 

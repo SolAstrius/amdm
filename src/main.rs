@@ -1,10 +1,10 @@
-use amdm_rs::display::{ArtistDisplay, SearchDisplay, SongDisplay, MeterDisplay};
-use amdm_rs::stress::{self, StressEngine};
-use amdm_rs::stress::meter;
-use amdm_rs::{AmdmClient, AmdmError, ArtistSlug, Song};
+use amdm::display::{ArtistDisplay, SearchDisplay, SongDisplay, MeterDisplay};
+use amdm::stress::{self, StressEngine};
+use amdm::stress::meter;
+use amdm::{AmdmClient, AmdmError, ArtistSlug, Song};
 
 #[tokio::main]
-async fn main() -> amdm_rs::Result<()> {
+async fn main() -> amdm::Result<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
 
     let json = args.iter().any(|a| a == "--json");
