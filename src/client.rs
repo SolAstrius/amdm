@@ -81,10 +81,7 @@ impl AmdmClient {
                     reqwest::header::ACCEPT_LANGUAGE,
                     "ru-RU,ru;q=0.9,en-US;q=0.5".parse().unwrap(),
                 );
-                h.insert(
-                    reqwest::header::REFERER,
-                    BASE_URL.parse().unwrap(),
-                );
+                h.insert(reqwest::header::REFERER, BASE_URL.parse().unwrap());
                 h
             })
             .build()?;
@@ -193,9 +190,7 @@ impl AmdmClient {
         song_id: SongId,
         song_slug: SongSlug,
     ) -> Result<Song> {
-        let url = format!(
-            "{BASE_URL}/akkordi/{artist_slug}/{song_id}/{song_slug}/"
-        );
+        let url = format!("{BASE_URL}/akkordi/{artist_slug}/{song_id}/{song_slug}/");
         let html = self.fetch_html(&url).await?;
         parse::song::parse_song_page(&html, artist_slug, song_id, song_slug)
     }

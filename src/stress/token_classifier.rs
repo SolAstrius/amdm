@@ -69,7 +69,11 @@ impl TokenClassifier {
         };
 
         let ids: Vec<i64> = encoding.get_ids().iter().map(|&i| i as i64).collect();
-        let mask: Vec<i64> = encoding.get_attention_mask().iter().map(|&i| i as i64).collect();
+        let mask: Vec<i64> = encoding
+            .get_attention_mask()
+            .iter()
+            .map(|&i| i as i64)
+            .collect();
         let type_ids: Vec<i64> = encoding.get_type_ids().iter().map(|&i| i as i64).collect();
         let seq_len = ids.len();
 
@@ -79,14 +83,19 @@ impl TokenClassifier {
         let Ok(attention_mask) = TensorRef::from_array_view(([1, seq_len], mask.as_slice())) else {
             return Vec::new();
         };
-        let Ok(token_type_ids) = TensorRef::from_array_view(([1, seq_len], type_ids.as_slice())) else {
+        let Ok(token_type_ids) = TensorRef::from_array_view(([1, seq_len], type_ids.as_slice()))
+        else {
             return Vec::new();
         };
 
-        let outputs = match self.session.run(ort::inputs![input_ids, token_type_ids, attention_mask]) {
-            Ok(o) => o,
-            Err(_) => return Vec::new(),
-        };
+        let outputs =
+            match self
+                .session
+                .run(ort::inputs![input_ids, token_type_ids, attention_mask])
+            {
+                Ok(o) => o,
+                Err(_) => return Vec::new(),
+            };
 
         let (dims, logits_flat) = match outputs[0].try_extract_tensor::<f32>() {
             Ok(v) => v,

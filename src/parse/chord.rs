@@ -43,15 +43,15 @@ pub fn parse_chord(raw: &str) -> Result<ChordAnnotation> {
         None => (s, None),
     };
 
-    let (root, quality_str) =
-        parse_note(main_part).ok_or_else(|| AmdmError::ChordParse(format!("invalid root in '{raw}'")))?;
+    let (root, quality_str) = parse_note(main_part)
+        .ok_or_else(|| AmdmError::ChordParse(format!("invalid root in '{raw}'")))?;
 
     let quality = ChordQuality::from_suffix(quality_str);
 
     let bass = match bass_str {
         Some(bs) => {
-            let (note, _) =
-                parse_note(bs).ok_or_else(|| AmdmError::ChordParse(format!("invalid bass note in '{raw}'")))?;
+            let (note, _) = parse_note(bs)
+                .ok_or_else(|| AmdmError::ChordParse(format!("invalid bass note in '{raw}'")))?;
             Some(note)
         }
         None => None,

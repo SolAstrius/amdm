@@ -57,20 +57,30 @@ impl AccentModel {
         let encoded = self.tokenizer.encode(word);
         let seq_len = encoded.input_ids.len();
 
-        let Ok(input_ids) = TensorRef::from_array_view(([1, seq_len], encoded.input_ids.as_slice())) else {
+        let Ok(input_ids) =
+            TensorRef::from_array_view(([1, seq_len], encoded.input_ids.as_slice()))
+        else {
             return word.to_string();
         };
-        let Ok(token_type_ids) = TensorRef::from_array_view(([1, seq_len], encoded.token_type_ids.as_slice())) else {
+        let Ok(token_type_ids) =
+            TensorRef::from_array_view(([1, seq_len], encoded.token_type_ids.as_slice()))
+        else {
             return word.to_string();
         };
-        let Ok(attention_mask) = TensorRef::from_array_view(([1, seq_len], encoded.attention_mask.as_slice())) else {
+        let Ok(attention_mask) =
+            TensorRef::from_array_view(([1, seq_len], encoded.attention_mask.as_slice()))
+        else {
             return word.to_string();
         };
 
-        let outputs = match self.session.run(ort::inputs![input_ids, token_type_ids, attention_mask]) {
-            Ok(o) => o,
-            Err(_) => return word.to_string(),
-        };
+        let outputs =
+            match self
+                .session
+                .run(ort::inputs![input_ids, token_type_ids, attention_mask])
+            {
+                Ok(o) => o,
+                Err(_) => return word.to_string(),
+            };
 
         let (dims, logits_flat) = match outputs[0].try_extract_tensor::<f32>() {
             Ok(v) => v,
@@ -95,16 +105,26 @@ impl AccentModel {
 
             let row_start = token_idx * num_classes;
             let label_id = (0..num_classes)
-                .max_by(|&a, &b| probs[row_start + a].partial_cmp(&probs[row_start + b]).unwrap())
+                .max_by(|&a, &b| {
+                    probs[row_start + a]
+                        .partial_cmp(&probs[row_start + b])
+                        .unwrap()
+                })
                 .unwrap_or(0);
             let score = probs[row_start + label_id];
-            let label = self.id2label.get(&(label_id as i64)).map(|s| s.as_str()).unwrap_or("NO");
+            let label = self
+                .id2label
+                .get(&(label_id as i64))
+                .map(|s| s.as_str())
+                .unwrap_or("NO");
 
-            if label == "STRESS_PRIMARY" && score >= CONFIDENCE_THRESHOLD && is_vowel(ch) {
-                if score > best_score {
-                    best_score = score;
-                    stress_pos = Some(char_idx);
-                }
+            if label == "STRESS_PRIMARY"
+                && score >= CONFIDENCE_THRESHOLD
+                && is_vowel(ch)
+                && score > best_score
+            {
+                best_score = score;
+                stress_pos = Some(char_idx);
             }
         }
 

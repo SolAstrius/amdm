@@ -1,13 +1,13 @@
-use amdm::display::{ArtistDisplay, SearchDisplay, SongDisplay};
-#[cfg(feature = "stress")]
-use amdm::display::MeterDisplay;
-#[cfg(feature = "stress")]
-use amdm::stress::{self, StressEngine};
-#[cfg(feature = "stress")]
-use amdm::stress::meter;
-use amdm::{AmdmClient, AmdmError, ArtistSlug};
 #[cfg(feature = "stress")]
 use amdm::Song;
+#[cfg(feature = "stress")]
+use amdm::display::MeterDisplay;
+use amdm::display::{ArtistDisplay, SearchDisplay, SongDisplay};
+#[cfg(feature = "stress")]
+use amdm::stress::meter;
+#[cfg(feature = "stress")]
+use amdm::stress::{self, StressEngine};
+use amdm::{AmdmClient, AmdmError, ArtistSlug};
 
 #[tokio::main]
 async fn main() -> amdm::Result<()> {
@@ -80,7 +80,7 @@ async fn main() -> amdm::Result<()> {
                 let need_stress = with_stress || with_meter;
                 if need_stress {
                     let mut engine = load_stress_engine(&client).await?;
-                    let lines = collect_stressed(&mut song, &mut engine);
+                    let lines = collect_stressed(&song, &mut engine);
                     apply_stressed_lyrics(&mut song, &lines);
                     Some(lines)
                 } else {
@@ -95,13 +95,11 @@ async fn main() -> amdm::Result<()> {
             }
 
             #[cfg(feature = "stress")]
-            if with_meter {
-                if let Some(ref lines) = stressed_lines {
-                    let strs: Vec<&str> = lines.iter().map(|s| s.as_str()).collect();
-                    let rhythm = meter::analyze_song(&strs);
-                    println!();
-                    print!("{}", MeterDisplay(&song, &rhythm));
-                }
+            if with_meter && let Some(ref lines) = stressed_lines {
+                let strs: Vec<&str> = lines.iter().map(|s| s.as_str()).collect();
+                let rhythm = meter::analyze_song(&strs);
+                println!();
+                print!("{}", MeterDisplay(&song, &rhythm));
             }
         }
         "artist" if args.len() >= 2 => {
@@ -129,17 +127,14 @@ async fn main() -> amdm::Result<()> {
 }
 
 #[cfg(feature = "stress")]
-async fn load_stress_engine(
-    _client: &AmdmClient,
-) -> Result<StressEngine, AmdmError> {
+async fn load_stress_engine(_client: &AmdmClient) -> Result<StressEngine, AmdmError> {
     // Reuse a basic reqwest client for downloading models
     let dl_client = reqwest::Client::new();
     let base = stress::download::ensure_models(&dl_client)
         .await
         .map_err(|e| AmdmError::Validation(format!("model download failed: {e}")))?;
 
-    StressEngine::load(&base)
-        .map_err(|e| AmdmError::Validation(format!("model load failed: {e}")))
+    StressEngine::load(&base).map_err(|e| AmdmError::Validation(format!("model load failed: {e}")))
 }
 
 #[cfg(feature = "stress")]

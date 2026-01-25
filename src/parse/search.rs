@@ -57,9 +57,10 @@ pub fn parse_search_page(html: &str, query: &str) -> Result<SearchResults> {
                 })
                 .unwrap_or(row_idx as u32);
 
-            let thumbnail = tr.select(&img_sel).next().and_then(|img| {
-                img.value().attr("src").map(|s| s.to_string())
-            });
+            let thumbnail = tr
+                .select(&img_sel)
+                .next()
+                .and_then(|img| img.value().attr("src").map(|s| s.to_string()));
 
             let artist_name_td = match tr.select(&row_sel).next() {
                 Some(td) => td,

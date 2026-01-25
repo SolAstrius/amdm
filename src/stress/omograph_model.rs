@@ -53,7 +53,9 @@ impl OmographModel {
         let encodings: Vec<_> = pairs
             .iter()
             .filter_map(|(text, hyp)| {
-                self.tokenizer.encode((text.as_str(), hyp.as_str()), false).ok()
+                self.tokenizer
+                    .encode((text.as_str(), hyp.as_str()), false)
+                    .ok()
             })
             .collect();
 
@@ -82,20 +84,29 @@ impl OmographModel {
             }
         }
 
-        let Ok(input_ids) = TensorRef::from_array_view(([batch_size, max_len], ids.as_slice())) else {
+        let Ok(input_ids) = TensorRef::from_array_view(([batch_size, max_len], ids.as_slice()))
+        else {
             return 0;
         };
-        let Ok(attention_mask) = TensorRef::from_array_view(([batch_size, max_len], mask.as_slice())) else {
+        let Ok(attention_mask) =
+            TensorRef::from_array_view(([batch_size, max_len], mask.as_slice()))
+        else {
             return 0;
         };
-        let Ok(token_type_ids) = TensorRef::from_array_view(([batch_size, max_len], type_ids.as_slice())) else {
+        let Ok(token_type_ids) =
+            TensorRef::from_array_view(([batch_size, max_len], type_ids.as_slice()))
+        else {
             return 0;
         };
 
-        let outputs = match self.session.run(ort::inputs![input_ids, token_type_ids, attention_mask]) {
-            Ok(o) => o,
-            Err(_) => return 0,
-        };
+        let outputs =
+            match self
+                .session
+                .run(ort::inputs![input_ids, token_type_ids, attention_mask])
+            {
+                Ok(o) => o,
+                Err(_) => return 0,
+            };
 
         let (_dims, logits_flat) = match outputs[0].try_extract_tensor::<f32>() {
             Ok(v) => v,

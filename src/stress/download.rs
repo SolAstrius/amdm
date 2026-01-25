@@ -88,7 +88,9 @@ pub fn cache_dir() -> PathBuf {
 /// # })
 /// # }
 /// ```
-pub async fn ensure_models(client: &reqwest::Client) -> Result<PathBuf, Box<dyn std::error::Error + Send + Sync>> {
+pub async fn ensure_models(
+    client: &reqwest::Client,
+) -> Result<PathBuf, Box<dyn std::error::Error + Send + Sync>> {
     let base = cache_dir();
 
     let mut missing: Vec<&str> = Vec::new();

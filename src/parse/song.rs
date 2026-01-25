@@ -84,7 +84,10 @@ fn pair_lines(raw_lines: Vec<RawLine>) -> Vec<SongLine> {
                 })
                 .collect();
 
-            if i + 1 < raw_lines.len() && !raw_lines[i + 1].is_chord_only() && !raw_lines[i + 1].is_blank() {
+            if i + 1 < raw_lines.len()
+                && !raw_lines[i + 1].is_chord_only()
+                && !raw_lines[i + 1].is_blank()
+            {
                 result.push(SongLine {
                     lyrics: raw_lines[i + 1].text.clone(),
                     chords,
@@ -197,7 +200,9 @@ impl PreWalker {
 
                     match parse_chord(data_chord) {
                         Ok(annotation) => {
-                            self.current_line.chords.push((self.current_col, annotation));
+                            self.current_line
+                                .chords
+                                .push((self.current_col, annotation));
                         }
                         Err(_) => {
                             self.current_line.text.push_str(&display_text);
@@ -282,13 +287,7 @@ pub fn parse_song_page(
         .collect::<String>()
         .lines()
         .find(|line| line.contains("Тональность"))
-        .and_then(|line| {
-            line.split(':')
-                .nth(1)?
-                .trim()
-                .parse::<i8>()
-                .ok()
-        })
+        .and_then(|line| line.split(':').nth(1)?.trim().parse::<i8>().ok())
         .and_then(|v| Tonality::try_new(v).ok());
 
     Ok(Song {

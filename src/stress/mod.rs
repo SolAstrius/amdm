@@ -158,8 +158,11 @@ impl StressEngine {
         let yo_words = load_gzip_json_map(&base.join("dictionary/yo_words.json.gz"))?;
         let yo_homographs = load_gzip_json_map_vec(&base.join("dictionary/yo_homographs.json.gz"))?;
 
-        eprintln!("Stress engine ready ({} accent entries, {} omographs).",
-            accents_dict.len(), omographs_dict.len());
+        eprintln!(
+            "Stress engine ready ({} accent entries, {} omographs).",
+            accents_dict.len(),
+            omographs_dict.len()
+        );
 
         Ok(Self {
             accent_model,
@@ -367,7 +370,9 @@ pub fn stress_marks_to_acute(text: &str) -> String {
     result
 }
 
-fn load_gzip_json_map(path: &Path) -> Result<HashMap<String, String>, Box<dyn std::error::Error + Send + Sync>> {
+fn load_gzip_json_map(
+    path: &Path,
+) -> Result<HashMap<String, String>, Box<dyn std::error::Error + Send + Sync>> {
     let file = std::fs::File::open(path)?;
     let mut decoder = flate2::read::GzDecoder::new(file);
     let mut json_str = String::new();
@@ -388,7 +393,9 @@ fn load_gzip_json_map(path: &Path) -> Result<HashMap<String, String>, Box<dyn st
     Ok(map)
 }
 
-fn load_gzip_json_map_vec(path: &Path) -> Result<HashMap<String, Vec<String>>, Box<dyn std::error::Error + Send + Sync>> {
+fn load_gzip_json_map_vec(
+    path: &Path,
+) -> Result<HashMap<String, Vec<String>>, Box<dyn std::error::Error + Send + Sync>> {
     let file = std::fs::File::open(path)?;
     let mut decoder = flate2::read::GzDecoder::new(file);
     let mut json_str = String::new();

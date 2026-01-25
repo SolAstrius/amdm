@@ -75,9 +75,9 @@ pub fn parse_artist_page(html: &str, slug: ArtistSlug) -> Result<ArtistPage> {
         };
 
         // Second td: video icon
-        let has_video = tds.get(1).is_some_and(|td| {
-            td.html().contains("<i") || td.html().contains("<img")
-        });
+        let has_video = tds
+            .get(1)
+            .is_some_and(|td| td.html().contains("<i") || td.html().contains("<img"));
 
         // Third td: view count
         let views = tds.get(2).and_then(|td| {

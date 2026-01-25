@@ -34,8 +34,8 @@
 use std::fmt;
 
 const VOWELS: &[char] = &[
-    'а', 'е', 'ё', 'и', 'о', 'у', 'ы', 'э', 'ю', 'я',
-    'А', 'Е', 'Ё', 'И', 'О', 'У', 'Ы', 'Э', 'Ю', 'Я',
+    'а', 'е', 'ё', 'и', 'о', 'у', 'ы', 'э', 'ю', 'я', 'А', 'Е', 'Ё', 'И', 'О', 'У', 'Ы', 'Э', 'Ю',
+    'Я',
 ];
 
 fn is_vowel(c: char) -> bool {
@@ -80,16 +80,14 @@ pub fn syllabify_word(word: &str) -> Vec<Syllable> {
     let mut vowel_count = 0;
     let mut i = 0;
     while i < chars.len() {
-        if chars[i] == '+' {
-            if i + 1 < chars.len() {
-                stressed_vowel_idx = Some(vowel_count);
-                clean.push(chars[i + 1]);
-                if is_vowel(chars[i + 1]) {
-                    vowel_count += 1;
-                }
-                i += 2;
-                continue;
+        if chars[i] == '+' && i + 1 < chars.len() {
+            stressed_vowel_idx = Some(vowel_count);
+            clean.push(chars[i + 1]);
+            if is_vowel(chars[i + 1]) {
+                vowel_count += 1;
             }
+            i += 2;
+            continue;
         }
         if is_vowel(chars[i]) {
             vowel_count += 1;
@@ -229,8 +227,14 @@ impl fmt::Display for Beat {
 pub fn stress_pattern(line: &str) -> Vec<Beat> {
     syllabify_line(line)
         .into_iter()
-        .filter(|s| s.text.chars().any(|c| is_vowel(c)))
-        .map(|s| if s.stressed { Beat::Stressed } else { Beat::Unstressed })
+        .filter(|s| s.text.chars().any(is_vowel))
+        .map(|s| {
+            if s.stressed {
+                Beat::Stressed
+            } else {
+                Beat::Unstressed
+            }
+        })
         .collect()
 }
 
@@ -245,10 +249,13 @@ pub fn stress_pattern(line: &str) -> Vec<Beat> {
 /// assert_eq!(pattern_str(&pattern), "—∪—");
 /// ```
 pub fn pattern_str(pattern: &[Beat]) -> String {
-    pattern.iter().map(|b| match b {
-        Beat::Unstressed => '∪',
-        Beat::Stressed => '—',
-    }).collect()
+    pattern
+        .iter()
+        .map(|b| match b {
+            Beat::Unstressed => '∪',
+            Beat::Stressed => '—',
+        })
+        .collect()
 }
 
 // ── Rhythm analysis ──────────────────────────────────────────────
@@ -334,7 +341,6 @@ impl Foot {
             Foot::Cretic => "—∪—",
         }
     }
-
 }
 
 impl fmt::Display for Foot {
@@ -345,9 +351,14 @@ impl fmt::Display for Foot {
 
 const DUPLE_FEET: &[Foot] = &[Foot::Iamb, Foot::Trochee, Foot::Spondee, Foot::Pyrrhic];
 const TRIPLE_FEET: &[Foot] = &[
-    Foot::Dactyl, Foot::Amphibrach, Foot::Anapest,
-    Foot::Tribrach, Foot::Molossus, Foot::Bacchius,
-    Foot::Antibacchius, Foot::Cretic,
+    Foot::Dactyl,
+    Foot::Amphibrach,
+    Foot::Anapest,
+    Foot::Tribrach,
+    Foot::Molossus,
+    Foot::Bacchius,
+    Foot::Antibacchius,
+    Foot::Cretic,
 ];
 
 /// Try to detect the repeating foot size (2 or 3) in a pattern.
@@ -386,7 +397,11 @@ fn parse_feet(pattern: &[Beat]) -> Vec<Foot> {
     }
 
     let foot_size = detect_foot_size(pattern);
-    let catalog: &[Foot] = if foot_size == 3 { TRIPLE_FEET } else { DUPLE_FEET };
+    let catalog: &[Foot] = if foot_size == 3 {
+        TRIPLE_FEET
+    } else {
+        DUPLE_FEET
+    };
 
     let mut feet = Vec::new();
     for chunk in pattern.chunks(foot_size) {
@@ -394,7 +409,11 @@ fn parse_feet(pattern: &[Beat]) -> Vec<Foot> {
             .iter()
             .find(|f| f.beats().starts_with(chunk) || f.beats() == chunk)
             .copied()
-            .unwrap_or(if foot_size == 3 { Foot::Tribrach } else { Foot::Pyrrhic });
+            .unwrap_or(if foot_size == 3 {
+                Foot::Tribrach
+            } else {
+                Foot::Pyrrhic
+            });
         feet.push(foot);
     }
     feet
@@ -420,7 +439,9 @@ impl fmt::Display for LineRhythm {
         if !self.feet.is_empty() {
             write!(f, "  [")?;
             for (i, foot) in self.feet.iter().enumerate() {
-                if i > 0 { write!(f, "|")?; }
+                if i > 0 {
+                    write!(f, "|")?;
+                }
                 write!(f, "{foot}")?;
             }
             write!(f, "]")?;
@@ -444,7 +465,11 @@ pub fn analyze_line(stressed_line: &str) -> LineRhythm {
     let pattern = stress_pattern(stressed_line);
     let feet = parse_feet(&pattern);
     let syllable_count = pattern.len();
-    LineRhythm { pattern, feet, syllable_count }
+    LineRhythm {
+        pattern,
+        feet,
+        syllable_count,
+    }
 }
 
 /// Summary of a song's rhythmic structure.
@@ -518,10 +543,18 @@ pub fn analyze_song(stressed_lines: &[&str]) -> SongRhythm {
         .iter()
         .max_by_key(|&(_, count)| *count)
         .map(|(&foot, &count)| {
-            let reg = if total_feet > 0 { count as f32 / total_feet as f32 } else { 0.0 };
+            let reg = if total_feet > 0 {
+                count as f32 / total_feet as f32
+            } else {
+                0.0
+            };
             (Some(foot), reg)
         })
         .unwrap_or((None, 0.0));
 
-    SongRhythm { lines, dominant_foot, regularity }
+    SongRhythm {
+        lines,
+        dominant_foot,
+        regularity,
+    }
 }

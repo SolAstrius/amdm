@@ -21,8 +21,15 @@ use nutype::nutype;
 #[nutype(
     validate(greater = 0),
     derive(
-        Debug, Clone, Copy, PartialEq, Eq, Hash,
-        Serialize, Deserialize, Display,
+        Debug,
+        Clone,
+        Copy,
+        PartialEq,
+        Eq,
+        Hash,
+        Serialize,
+        Deserialize,
+        Display,
     )
 )]
 pub struct SongId(u64);
@@ -45,8 +52,15 @@ pub struct SongId(u64);
     sanitize(trim, lowercase),
     validate(not_empty),
     derive(
-        Debug, Clone, PartialEq, Eq, Hash,
-        Serialize, Deserialize, Display, AsRef,
+        Debug,
+        Clone,
+        PartialEq,
+        Eq,
+        Hash,
+        Serialize,
+        Deserialize,
+        Display,
+        AsRef,
     )
 )]
 pub struct ArtistSlug(String);
@@ -69,8 +83,15 @@ pub struct ArtistSlug(String);
     sanitize(trim, lowercase),
     validate(not_empty),
     derive(
-        Debug, Clone, PartialEq, Eq, Hash,
-        Serialize, Deserialize, Display, AsRef,
+        Debug,
+        Clone,
+        PartialEq,
+        Eq,
+        Hash,
+        Serialize,
+        Deserialize,
+        Display,
+        AsRef,
     )
 )]
 pub struct SongSlug(String);
@@ -78,12 +99,17 @@ pub struct SongSlug(String);
 /// A view count for a song.
 ///
 /// Represents the number of times a song has been viewed on the site.
-#[nutype(
-    derive(
-        Debug, Clone, Copy, PartialEq, Eq, Hash,
-        Serialize, Deserialize, Display,
-    )
-)]
+#[nutype(derive(
+    Debug,
+    Clone,
+    Copy,
+    PartialEq,
+    Eq,
+    Hash,
+    Serialize,
+    Deserialize,
+    Display,
+))]
 pub struct ViewCount(u64);
 
 /// A tonality adjustment (transposition in semitones).

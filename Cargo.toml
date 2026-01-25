@@ -36,3 +36,6 @@ ndarray = { version = "0.16", optional = true }
 ort = { version = "2.0.0-rc.11", features = ["ndarray", "std"], default-features = false, optional = true }
 ort-sys = { version = "=2.0.0-rc.11", features = ["download-binaries", "tls-rustls"], default-features = false, optional = true }
 tokenizers = { version = "0.22", default-features = false, features = ["onig"], optional = true }
+
+[dev-dependencies]
+tokio-test = "0.4"

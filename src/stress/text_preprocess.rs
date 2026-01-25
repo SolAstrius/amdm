@@ -2,16 +2,15 @@ use regex::Regex;
 use std::sync::LazyLock;
 
 static NORMALIZE_RE: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r#"[^a-zA-Z0-9\sа-яА-ЯёЁ\u{2014}.,!?:;\u{201c}\u{201d}\u{2018}\u{2019}()\[\]«»\u{201e}\-]"#).unwrap()
+    Regex::new(
+        r#"[^a-zA-Z0-9\sа-яА-ЯёЁ\u{2014}.,!?:;\u{201c}\u{201d}\u{2018}\u{2019}()\[\]«»\u{201e}\-]"#,
+    )
+    .unwrap()
 });
 
-static WORD_RE: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"\w+(?:\+\w+)*|[^\w\s]+").unwrap()
-});
+static WORD_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\w+(?:\+\w+)*|[^\w\s]+").unwrap());
 
-static SENTENCE_END_RE: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"[.!?…]+\s+").unwrap()
-});
+static SENTENCE_END_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[.!?…]+\s+").unwrap());
 
 /// Normalize text: remove characters not in the allowed set.
 pub fn normalize(text: &str) -> String {
@@ -70,13 +69,16 @@ pub fn reconstruct(words: &[String], separators: &[String]) -> String {
 
 /// Check if a word contains Cyrillic characters.
 pub fn is_cyrillic_word(word: &str) -> bool {
-    word.chars().any(|c| matches!(c, 'а'..='я' | 'А'..='Я' | 'ё' | 'Ё'))
+    word.chars()
+        .any(|c| matches!(c, 'а'..='я' | 'А'..='Я' | 'ё' | 'Ё'))
 }
 
 /// Count vowels in a Russian word.
 pub fn count_vowels(word: &str) -> usize {
-    const VOWELS: &[char] = &['а', 'е', 'ё', 'и', 'о', 'у', 'ы', 'э', 'ю', 'я',
-                               'А', 'Е', 'Ё', 'И', 'О', 'У', 'Ы', 'Э', 'Ю', 'Я'];
+    const VOWELS: &[char] = &[
+        'а', 'е', 'ё', 'и', 'о', 'у', 'ы', 'э', 'ю', 'я', 'А', 'Е', 'Ё', 'И', 'О', 'У', 'Ы', 'Э',
+        'Ю', 'Я',
+    ];
     word.chars().filter(|c| VOWELS.contains(c)).count()
 }
 
