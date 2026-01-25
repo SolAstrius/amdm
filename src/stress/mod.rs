@@ -1,3 +1,53 @@
+//! Russian text stress marking using neural network models.
+//!
+//! This module provides automatic stress placement for Russian text using
+//! the [RUAccent](https://github.com/ruaccent) neural network models. It handles:
+//!
+//! - **Stress placement**: Adding stress marks to polysyllabic words
+//! - **Homograph resolution**: Disambiguating words with multiple stress patterns
+//! - **Yo restoration**: Converting `e` to `yo` where appropriate
+//!
+//! # Model Files
+//!
+//! The stress engine requires model files that are automatically downloaded on first use.
+//! Models are cached in the system cache directory (typically `~/.cache/amdm/models/`).
+//!
+//! Use [`download::ensure_models`] to download models, or [`download::cache_dir`]
+//! to get the expected model directory path.
+//!
+//! # Stress Notation
+//!
+//! Stressed vowels are marked with a `+` character before the vowel:
+//! - `"privet"` becomes `"priv+et"`
+//! - `"moloko"` becomes `"molok+o"`
+//!
+//! Use [`stress_marks_to_acute`] to convert to Unicode combining acute accents.
+//!
+//! # Example
+//!
+//! ```no_run
+//! # fn main() -> Result<(), Box<dyn std::error::Error>> {
+//! use amdm::stress::{StressEngine, download, stress_marks_to_acute};
+//!
+//! // Ensure models are downloaded
+//! let client = reqwest::Client::new();
+//! let model_dir = tokio::runtime::Runtime::new()?
+//!     .block_on(download::ensure_models(&client))?;
+//!
+//! // Load the stress engine
+//! let mut engine = StressEngine::load(&model_dir)?;
+//!
+//! // Process text
+//! let stressed = engine.process("Ya lyublyu tebya");
+//! println!("{}", stressed);
+//!
+//! // Convert to Unicode accents for display
+//! let with_accents = stress_marks_to_acute(&stressed);
+//! println!("{}", with_accents);
+//! # Ok(())
+//! # }
+//! ```
+
 pub mod accent_model;
 pub mod char_tokenizer;
 pub mod download;
@@ -16,7 +66,33 @@ use omograph_model::OmographModel;
 use token_classifier::TokenClassifier;
 
 /// The full RUAccent stress engine.
-/// Orchestrates: stress_usage → yo → omograph → accent.
+///
+/// Orchestrates multiple neural network models and dictionaries to add
+/// stress marks to Russian text. The processing pipeline:
+///
+/// 1. **Yo resolution**: Restore yo in words where it was written as e
+/// 2. **Homograph resolution**: Choose correct stress for words with multiple patterns
+/// 3. **Accent placement**: Add stress marks using dictionary lookup or neural model
+///
+/// # Example
+///
+/// ```no_run
+/// # fn main() -> Result<(), Box<dyn std::error::Error>> {
+/// use amdm::stress::{StressEngine, download};
+///
+/// let model_dir = download::cache_dir();
+/// let mut engine = StressEngine::load(&model_dir)?;
+///
+/// // Process a sentence
+/// let result = engine.process("Mama myla ramu");
+/// println!("{}", result);
+///
+/// // Works with multiple sentences
+/// let text = "Privet mir. Kak dela?";
+/// let stressed = engine.process(text);
+/// # Ok(())
+/// # }
+/// ```
 pub struct StressEngine {
     accent_model: AccentModel,
     yo_model: TokenClassifier,
@@ -28,8 +104,48 @@ pub struct StressEngine {
     yo_homographs: HashMap<String, Vec<String>>,
 }
 
+impl std::fmt::Debug for StressEngine {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("StressEngine")
+            .field("accents_dict_len", &self.accents_dict.len())
+            .field("omographs_dict_len", &self.omographs_dict.len())
+            .field("yo_words_len", &self.yo_words.len())
+            .finish_non_exhaustive()
+    }
+}
+
 impl StressEngine {
     /// Load all models and dictionaries from the given base directory.
+    ///
+    /// The directory should contain the model structure as downloaded by
+    /// [`download::ensure_models`]. This includes:
+    /// - `nn/nn_accent/` - Character-level accent model
+    /// - `nn/nn_yo_homograph_resolver/` - Yo homograph classifier
+    /// - `nn/nn_omograph/tiny/` - Stress homograph resolver
+    /// - `dictionary/` - Accent and homograph dictionaries
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if:
+    /// - Model files are missing or corrupted
+    /// - ONNX runtime fails to load models
+    /// - Dictionary JSON files cannot be parsed
+    ///
+    /// # Example
+    ///
+    /// ```no_run
+    /// # fn main() -> Result<(), Box<dyn std::error::Error>> {
+    /// use amdm::stress::{StressEngine, download};
+    /// use std::path::Path;
+    ///
+    /// // Using the default cache directory
+    /// let engine = StressEngine::load(&download::cache_dir())?;
+    ///
+    /// // Or a custom path
+    /// let engine = StressEngine::load(Path::new("/path/to/models"))?;
+    /// # Ok(())
+    /// # }
+    /// ```
     pub fn load(base: &Path) -> Result<Self, Box<dyn std::error::Error + Send + Sync>> {
         eprintln!("Loading stress models...");
 
@@ -56,7 +172,35 @@ impl StressEngine {
         })
     }
 
-    /// Process text: add stress marks and resolve ё.
+    /// Process text: add stress marks and resolve yo.
+    ///
+    /// Takes Russian text and returns it with stress marks added. Stress marks
+    /// are placed as `+` before the stressed vowel.
+    ///
+    /// The engine handles:
+    /// - Multiple sentences (split on `.!?`)
+    /// - Punctuation preservation
+    /// - Capitalization preservation
+    /// - Non-Cyrillic text (passed through unchanged)
+    ///
+    /// # Example
+    ///
+    /// ```no_run
+    /// # fn main() -> Result<(), Box<dyn std::error::Error>> {
+    /// use amdm::stress::{StressEngine, download};
+    ///
+    /// let mut engine = StressEngine::load(&download::cache_dir())?;
+    ///
+    /// // Full sentences preserve punctuation
+    /// let result = engine.process("Kak tvoi dela?");
+    /// println!("{}", result);
+    ///
+    /// // Preserves non-Cyrillic text
+    /// let mixed = engine.process("Hello, mir!");
+    /// assert!(mixed.contains("Hello")); // English unchanged
+    /// # Ok(())
+    /// # }
+    /// ```
     pub fn process(&mut self, text: &str) -> String {
         let normalized = text_preprocess::normalize(text);
         let sentences = text_preprocess::split_sentences(&normalized);
@@ -78,7 +222,7 @@ impl StressEngine {
             return sentence.to_string();
         }
 
-        // Step 1: Resolve ё
+        // Step 1: Resolve yo
         let words = self.process_yo(sentence, words);
 
         // Step 2: Resolve omographs
@@ -191,13 +335,27 @@ fn fix_capital(original: &str, replacement: &str) -> String {
 }
 
 /// Convert '+' stress marks to combining acute accent (U+0301).
+///
+/// The `+` notation is useful for processing but harder to read. This function
+/// converts to proper Unicode combining characters for display.
+///
+/// # Example
+///
+/// ```
+/// use amdm::stress::stress_marks_to_acute;
+///
+/// let input = "priv+et";
+/// let output = stress_marks_to_acute(input);
+/// // The '+' is replaced with a combining acute on the following character
+/// assert!(output.contains('\u{0301}'));
+/// ```
 pub fn stress_marks_to_acute(text: &str) -> String {
     let mut result = String::with_capacity(text.len());
     let chars: Vec<char> = text.chars().collect();
     let mut i = 0;
     while i < chars.len() {
         if chars[i] == '+' && i + 1 < chars.len() {
-            // '+' before vowel → put vowel then combining acute
+            // '+' before vowel -> put vowel then combining acute
             result.push(chars[i + 1]);
             result.push('\u{0301}'); // combining acute accent
             i += 2;
@@ -214,7 +372,7 @@ fn load_gzip_json_map(path: &Path) -> Result<HashMap<String, String>, Box<dyn st
     let mut decoder = flate2::read::GzDecoder::new(file);
     let mut json_str = String::new();
     decoder.read_to_string(&mut json_str)?;
-    // Values can be either a plain string or a single-element array — normalize both.
+    // Values can be either a plain string or a single-element array -- normalize both.
     let raw: HashMap<String, serde_json::Value> = serde_json::from_str(&json_str)?;
     let map = raw
         .into_iter()
@@ -235,7 +393,7 @@ fn load_gzip_json_map_vec(path: &Path) -> Result<HashMap<String, Vec<String>>, B
     let mut decoder = flate2::read::GzDecoder::new(file);
     let mut json_str = String::new();
     decoder.read_to_string(&mut json_str)?;
-    // Values can be either an array of strings or a plain string — normalize both.
+    // Values can be either an array of strings or a plain string -- normalize both.
     let raw: HashMap<String, serde_json::Value> = serde_json::from_str(&json_str)?;
     let map = raw
         .into_iter()

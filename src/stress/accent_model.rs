@@ -15,6 +15,14 @@ pub struct AccentModel {
     id2label: HashMap<i64, String>,
 }
 
+impl std::fmt::Debug for AccentModel {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("AccentModel")
+            .field("id2label", &self.id2label)
+            .finish_non_exhaustive()
+    }
+}
+
 const CONFIDENCE_THRESHOLD: f32 = 0.55;
 
 impl AccentModel {

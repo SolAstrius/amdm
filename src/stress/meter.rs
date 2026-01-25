@@ -1,3 +1,36 @@
+//! Poetic meter analysis for Russian text.
+//!
+//! This module analyzes the rhythmic structure of stressed text, detecting
+//! classical poetic feet (iamb, trochee, dactyl, etc.) and overall meter patterns.
+//!
+//! # Overview
+//!
+//! The analysis pipeline:
+//! 1. **Syllabification**: Split text into syllables
+//! 2. **Stress extraction**: Convert to a sequence of stressed/unstressed beats
+//! 3. **Foot detection**: Group beats into classical metrical feet
+//! 4. **Pattern analysis**: Identify dominant meter across multiple lines
+//!
+//! # Example
+//!
+//! ```
+//! use amdm::stress::meter::{analyze_line, analyze_song, Foot};
+//!
+//! // Analyze a single line with stress marks
+//! let rhythm = analyze_line("прив+ет м+ир");
+//! println!("Pattern: {}", rhythm); // Shows beats and feet
+//!
+//! // Analyze multiple lines
+//! let lines = vec![
+//!     "Мой д+ядя с+амых ч+естных пр+авил",
+//!     "Когд+а не в ш+утку зан+емог",
+//! ];
+//! let song = analyze_song(&lines);
+//! if let Some(foot) = song.dominant_foot {
+//!     println!("Dominant meter: {} ({:.0}% regularity)", foot, song.regularity * 100.0);
+//! }
+//! ```
+
 use std::fmt;
 
 const VOWELS: &[char] = &[
@@ -11,15 +44,30 @@ fn is_vowel(c: char) -> bool {
 
 // ── Syllabification ──────────────────────────────────────────────
 
-/// A syllable with its text and whether it carries stress.
+/// A syllable with its text and stress status.
 #[derive(Debug, Clone)]
 pub struct Syllable {
+    /// The syllable text (without stress marks)
     pub text: String,
+    /// Whether this syllable carries stress
     pub stressed: bool,
 }
 
-/// Syllabify a single word in `+`-notation (stress mark before vowel).
-/// Returns syllables split at vowel boundaries with onset maximization.
+/// Syllabifies a single word in `+`-notation (stress mark before vowel).
+///
+/// Returns syllables split at vowel boundaries using onset maximization
+/// (consonant clusters attach to the following syllable where possible).
+///
+/// # Example
+///
+/// ```
+/// use amdm::stress::meter::syllabify_word;
+///
+/// let syllables = syllabify_word("прив+ет");
+/// assert_eq!(syllables.len(), 2);
+/// assert!(!syllables[0].stressed); // "при"
+/// assert!(syllables[1].stressed);  // "вет"
+/// ```
 pub fn syllabify_word(word: &str) -> Vec<Syllable> {
     let chars: Vec<char> = word.chars().collect();
     if chars.is_empty() {
@@ -50,7 +98,7 @@ pub fn syllabify_word(word: &str) -> Vec<Syllable> {
         i += 1;
     }
 
-    // ё is always stressed if no explicit mark
+    // yo is always stressed if no explicit mark
     if stressed_vowel_idx.is_none() {
         let mut vi = 0;
         for &c in &clean {
@@ -72,7 +120,7 @@ pub fn syllabify_word(word: &str) -> Vec<Syllable> {
         .collect();
 
     if vowel_positions.is_empty() {
-        // No vowels (e.g. "в", "к") — consonant-only token, not a syllable
+        // No vowels (e.g. "v", "k") -- consonant-only token, not a syllable
         return vec![Syllable {
             text: clean.into_iter().collect(),
             stressed: false,
@@ -110,7 +158,20 @@ pub fn syllabify_word(word: &str) -> Vec<Syllable> {
     syllables
 }
 
-/// Syllabify an entire line in `+`-notation.
+/// Syllabifies an entire line in `+`-notation.
+///
+/// Splits on whitespace and processes each word, returning all syllables
+/// in order. Punctuation-only tokens are skipped.
+///
+/// # Example
+///
+/// ```
+/// use amdm::stress::meter::syllabify_line;
+///
+/// let syllables = syllabify_line("прив+ет м+ир");
+/// // Returns syllables: ["при", "вет", "мир"]
+/// assert_eq!(syllables.len(), 3);
+/// ```
 pub fn syllabify_line(line: &str) -> Vec<Syllable> {
     let mut result = Vec::new();
     for token in line.split_whitespace() {
@@ -130,11 +191,17 @@ pub fn syllabify_line(line: &str) -> Vec<Syllable> {
 
 // ── Stress pattern ───────────────────────────────────────────────
 
-/// A syllable's stress status.
+/// A syllable's stress status in metrical notation.
+///
+/// In traditional prosody:
+/// - `Unstressed` is notated as `∪` (breve)
+/// - `Stressed` is notated as `—` (macron/ictus)
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Beat {
-    Unstressed, // ∪
-    Stressed,   // —
+    /// An unstressed syllable (∪)
+    Unstressed,
+    /// A stressed syllable (—)
+    Stressed,
 }
 
 impl fmt::Display for Beat {
@@ -146,8 +213,19 @@ impl fmt::Display for Beat {
     }
 }
 
-/// Extract the stress pattern from a line in `+`-notation.
+/// Extracts the stress pattern from a line in `+`-notation.
+///
 /// Each element corresponds to one vowel-bearing syllable.
+///
+/// # Example
+///
+/// ```
+/// use amdm::stress::meter::{stress_pattern, Beat};
+///
+/// let pattern = stress_pattern("+у лук+оморья д+уб зел+ёный");
+/// // Returns: [Stressed, Unstressed, Stressed, Unstressed, ...]
+/// assert_eq!(pattern[0], Beat::Stressed);
+/// ```
 pub fn stress_pattern(line: &str) -> Vec<Beat> {
     syllabify_line(line)
         .into_iter()
@@ -156,7 +234,16 @@ pub fn stress_pattern(line: &str) -> Vec<Beat> {
         .collect()
 }
 
-/// Format a pattern as a string of ∪ and —.
+/// Formats a beat pattern as a string of `∪` and `—` symbols.
+///
+/// # Example
+///
+/// ```
+/// use amdm::stress::meter::{stress_pattern, pattern_str};
+///
+/// let pattern = stress_pattern("+а б+а");
+/// assert_eq!(pattern_str(&pattern), "—∪—");
+/// ```
 pub fn pattern_str(pattern: &[Beat]) -> String {
     pattern.iter().map(|b| match b {
         Beat::Unstressed => '∪',
@@ -166,21 +253,50 @@ pub fn pattern_str(pattern: &[Beat]) -> String {
 
 // ── Rhythm analysis ──────────────────────────────────────────────
 
-/// A named classical foot, if one is recognizable.
+/// A classical metrical foot.
+///
+/// Feet are repeating units of stressed and unstressed syllables that
+/// form the basis of poetic meter. This enum covers common binary (2-syllable)
+/// and ternary (3-syllable) feet.
+///
+/// # Binary Feet (Duple Meter)
+///
+/// - [`Iamb`](Foot::Iamb): ∪— (unstressed-stressed), common in Russian poetry
+/// - [`Trochee`](Foot::Trochee): —∪ (stressed-unstressed)
+/// - [`Spondee`](Foot::Spondee): —— (both stressed)
+/// - [`Pyrrhic`](Foot::Pyrrhic): ∪∪ (both unstressed)
+///
+/// # Ternary Feet (Triple Meter)
+///
+/// - [`Dactyl`](Foot::Dactyl): —∪∪
+/// - [`Amphibrach`](Foot::Amphibrach): ∪—∪
+/// - [`Anapest`](Foot::Anapest): ∪∪—
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Foot {
-    Iamb,       // ∪—
-    Trochee,    // —∪
-    Spondee,    // ——
-    Pyrrhic,    // ∪∪
-    Dactyl,     // —∪∪
-    Amphibrach, // ∪—∪
-    Anapest,    // ∪∪—
-    Tribrach,   // ∪∪∪
-    Molossus,   // ———
-    Bacchius,   // ∪——
-    Antibacchius,// ——∪
-    Cretic,     // —∪—
+    /// Iamb: ∪— (unstressed-stressed)
+    Iamb,
+    /// Trochee: —∪ (stressed-unstressed)
+    Trochee,
+    /// Spondee: —— (two stressed)
+    Spondee,
+    /// Pyrrhic: ∪∪ (two unstressed)
+    Pyrrhic,
+    /// Dactyl: —∪∪
+    Dactyl,
+    /// Amphibrach: ∪—∪
+    Amphibrach,
+    /// Anapest: ∪∪—
+    Anapest,
+    /// Tribrach: ∪∪∪ (three unstressed)
+    Tribrach,
+    /// Molossus: ——— (three stressed)
+    Molossus,
+    /// Bacchius: ∪——
+    Bacchius,
+    /// Antibacchius: ——∪
+    Antibacchius,
+    /// Cretic (amphimacer): —∪—
+    Cretic,
 }
 
 impl Foot {
@@ -285,10 +401,15 @@ fn parse_feet(pattern: &[Beat]) -> Vec<Foot> {
 }
 
 /// Analysis of a single line's rhythm.
+///
+/// Contains the raw stress pattern, detected feet, and syllable count.
 #[derive(Debug, Clone)]
 pub struct LineRhythm {
+    /// The stress pattern as a sequence of beats
     pub pattern: Vec<Beat>,
+    /// The detected metrical feet
     pub feet: Vec<Foot>,
+    /// Total number of syllables in the line
     pub syllable_count: usize,
 }
 
@@ -308,7 +429,17 @@ impl fmt::Display for LineRhythm {
     }
 }
 
-/// Analyze a single line from `+`-notation stressed text.
+/// Analyzes a single line from `+`-notation stressed text.
+///
+/// # Example
+///
+/// ```
+/// use amdm::stress::meter::analyze_line;
+///
+/// let rhythm = analyze_line("Мой д+ядя с+амых ч+естных пр+авил");
+/// println!("Syllables: {}", rhythm.syllable_count);
+/// println!("Pattern: {}", rhythm);
+/// ```
 pub fn analyze_line(stressed_line: &str) -> LineRhythm {
     let pattern = stress_pattern(stressed_line);
     let feet = parse_feet(&pattern);
@@ -317,12 +448,16 @@ pub fn analyze_line(stressed_line: &str) -> LineRhythm {
 }
 
 /// Summary of a song's rhythmic structure.
+///
+/// Aggregates rhythm analysis across all lines to identify the dominant
+/// metrical pattern.
 #[derive(Debug, Clone)]
 pub struct SongRhythm {
+    /// Individual line analyses
     pub lines: Vec<LineRhythm>,
-    /// Most common foot across all lines, if one dominates.
+    /// Most common foot across all lines, if one dominates
     pub dominant_foot: Option<Foot>,
-    /// How much of the song uses the dominant foot (0.0–1.0).
+    /// How much of the song uses the dominant foot (0.0-1.0)
     pub regularity: f32,
 }
 
@@ -340,8 +475,26 @@ impl fmt::Display for SongRhythm {
     }
 }
 
-/// Analyze rhythm across all lines of a song.
-/// Input: lines in `+`-notation (output of StressEngine::process).
+/// Analyzes rhythm across all lines of a song.
+///
+/// Input should be lines in `+`-notation (output of [`StressEngine::process`](super::StressEngine::process)).
+///
+/// # Example
+///
+/// ```
+/// use amdm::stress::meter::analyze_song;
+///
+/// let lines = vec![
+///     "Мой д+ядя с+амых ч+естных пр+авил",
+///     "Когд+а не в ш+утку зан+емог",
+/// ];
+/// let rhythm = analyze_song(&lines);
+///
+/// println!("{}", rhythm);
+/// if let Some(foot) = rhythm.dominant_foot {
+///     println!("This text is primarily in {} meter", foot);
+/// }
+/// ```
 pub fn analyze_song(stressed_lines: &[&str]) -> SongRhythm {
     let lines: Vec<LineRhythm> = stressed_lines
         .iter()

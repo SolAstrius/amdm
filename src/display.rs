@@ -6,6 +6,7 @@ use crate::model::song::{Song, SongLine, SongSection};
 use crate::stress::meter::{SongRhythm, LineRhythm};
 
 /// Display wrapper for search results.
+#[derive(Debug)]
 pub struct SearchDisplay<'a>(pub &'a SearchResults);
 
 impl fmt::Display for SearchDisplay<'_> {
@@ -47,6 +48,7 @@ impl fmt::Display for SearchDisplay<'_> {
 }
 
 /// Display wrapper for a full song with chords.
+#[derive(Debug)]
 pub struct SongDisplay<'a>(pub &'a Song);
 
 impl fmt::Display for SongDisplay<'_> {
@@ -115,6 +117,7 @@ fn fmt_line(f: &mut fmt::Formatter<'_>, line: &SongLine) -> fmt::Result {
 }
 
 /// Display wrapper for an artist page.
+#[derive(Debug)]
 pub struct ArtistDisplay<'a>(pub &'a ArtistPage);
 
 impl fmt::Display for ArtistDisplay<'_> {
@@ -140,6 +143,7 @@ impl fmt::Display for ArtistDisplay<'_> {
 }
 
 /// Display wrapper for meter/rhythm analysis alongside song lyrics.
+#[derive(Debug)]
 pub struct MeterDisplay<'a>(pub &'a Song, pub &'a SongRhythm);
 
 impl fmt::Display for MeterDisplay<'_> {

@@ -1,3 +1,9 @@
+//! Model file downloading utilities.
+//!
+//! This module handles downloading the neural network models required by
+//! [`StressEngine`](super::StressEngine). Models are downloaded from HuggingFace
+//! and cached locally.
+
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -29,7 +35,23 @@ const MODEL_FILES: &[&str] = &[
     "dictionary/yo_homographs.json.gz",
 ];
 
-/// Get the cache directory for model files.
+/// Returns the cache directory for model files.
+///
+/// The default location is platform-dependent:
+/// - Linux: `~/.cache/amdm/models/`
+/// - macOS: `~/Library/Caches/amdm/models/`
+/// - Windows: `%LOCALAPPDATA%\amdm\models\`
+///
+/// Falls back to `/tmp/amdm/models/` if the cache directory cannot be determined.
+///
+/// # Example
+///
+/// ```
+/// use amdm::stress::download::cache_dir;
+///
+/// let dir = cache_dir();
+/// println!("Models will be stored in: {}", dir.display());
+/// ```
 pub fn cache_dir() -> PathBuf {
     dirs::cache_dir()
         .unwrap_or_else(|| PathBuf::from("/tmp"))
@@ -37,7 +59,35 @@ pub fn cache_dir() -> PathBuf {
         .join("models")
 }
 
-/// Ensure all model files are downloaded. Returns the cache directory path.
+/// Downloads all required model files if not already cached.
+///
+/// This function checks which files are missing and downloads them from
+/// HuggingFace. Progress is printed to stderr. Returns the cache directory
+/// path on success.
+///
+/// # Errors
+///
+/// Returns an error if:
+/// - Network request fails
+/// - Server returns non-2xx status
+/// - Cannot create cache directories
+/// - Cannot write files to disk
+///
+/// # Example
+///
+/// ```no_run
+/// # fn main() -> Result<(), Box<dyn std::error::Error>> {
+/// # tokio_test::block_on(async {
+/// use amdm::stress::download::ensure_models;
+///
+/// let client = reqwest::Client::new();
+/// let model_dir = ensure_models(&client).await?;
+///
+/// println!("Models ready at: {}", model_dir.display());
+/// # Ok(())
+/// # })
+/// # }
+/// ```
 pub async fn ensure_models(client: &reqwest::Client) -> Result<PathBuf, Box<dyn std::error::Error + Send + Sync>> {
     let base = cache_dir();
 
@@ -77,7 +127,16 @@ pub async fn ensure_models(client: &reqwest::Client) -> Result<PathBuf, Box<dyn 
     Ok(base)
 }
 
-/// Get path to a model file within the cache.
+/// Constructs a path to a model file within the cache directory.
+///
+/// # Example
+///
+/// ```
+/// use amdm::stress::download::{cache_dir, model_path};
+///
+/// let base = cache_dir();
+/// let vocab_path = model_path(&base, "nn/nn_accent/vocab.txt");
+/// ```
 pub fn model_path(base: &Path, relative: &str) -> PathBuf {
     base.join(relative)
 }

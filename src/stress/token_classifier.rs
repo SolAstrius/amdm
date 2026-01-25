@@ -25,6 +25,14 @@ pub struct TokenClassifier {
     id2label: HashMap<i64, String>,
 }
 
+impl std::fmt::Debug for TokenClassifier {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("TokenClassifier")
+            .field("id2label", &self.id2label)
+            .finish_non_exhaustive()
+    }
+}
+
 impl TokenClassifier {
     pub fn load(model_dir: &Path) -> Result<Self, Box<dyn std::error::Error + Send + Sync>> {
         let session = Session::builder()?

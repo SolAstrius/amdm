@@ -14,7 +14,8 @@
       "Bash(cargo doc:*)",
       "Bash(cargo license:*)",
       "Bash(cargo tree:*)",
-      "Bash(find:*)"
+      "Bash(find:*)",
+      "Bash(cargo check:*)"
     ]
   }
 }

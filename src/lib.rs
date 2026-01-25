@@ -1,3 +1,97 @@
+//! Rust client for [amdm.ru](https://amdm.ru) with Russian lyrics stress marking and meter analysis.
+//!
+//! This crate provides:
+//!
+//! - **Web scraping client** for amdm.ru, a popular Russian guitar chord/lyrics database
+//! - **Chord parsing** with support for various chord notations (Am, C#m7, Dsus4, etc.)
+//! - **Russian stress marking** using neural network models (RUAccent) to add stress marks to lyrics
+//! - **Meter analysis** to detect poetic feet (iamb, trochee, dactyl, etc.) in stressed text
+//!
+//! # Quick Start
+//!
+//! Search for songs and fetch lyrics with chords:
+//!
+//! ```no_run
+//! # fn main() -> Result<(), Box<dyn std::error::Error>> {
+//! # tokio_test::block_on(async {
+//! use amdm::AmdmClient;
+//!
+//! let client = AmdmClient::new()?;
+//!
+//! // Search for a song
+//! let results = client.search("кино группа крови", 1).await?;
+//! println!("Found {} results", results.results.len());
+//!
+//! // Fetch the first result
+//! if let Some(result) = results.results.first() {
+//!     let song = client.song_from_result(result).await?;
+//!     println!("{} - {}", song.artist, song.title);
+//!
+//!     // Print lyrics with chord positions
+//!     for section in &song.sections {
+//!         for line in &section.lines {
+//!             if !line.chords.is_empty() {
+//!                 println!("Chords: {:?}", line.chords.iter().map(|c| &c.chord.raw).collect::<Vec<_>>());
+//!             }
+//!             println!("{}", line.lyrics);
+//!         }
+//!     }
+//! }
+//! # Ok(())
+//! # })
+//! # }
+//! ```
+//!
+//! # Stress Marking
+//!
+//! Add stress marks to Russian text using the [`stress`] module. The stress engine uses
+//! neural network models from the [RUAccent](https://github.com/ruaccent) project.
+//!
+//! ```no_run
+//! # fn main() -> Result<(), Box<dyn std::error::Error>> {
+//! use amdm::stress::{StressEngine, download};
+//! use std::path::Path;
+//!
+//! // Models are downloaded automatically on first use
+//! let model_dir = download::cache_dir();
+//!
+//! // Load the stress engine (requires model files)
+//! let mut engine = StressEngine::load(&model_dir)?;
+//!
+//! // Process text - adds '+' before stressed vowels
+//! let stressed = engine.process("Теплое место, но улицы ждут");
+//! println!("{}", stressed); // "Т+ёплое м+есто, но +улицы жд+ут"
+//! # Ok(())
+//! # }
+//! ```
+//!
+//! # Meter Analysis
+//!
+//! Analyze the rhythmic structure of stressed text:
+//!
+//! ```
+//! use amdm::stress::meter::{analyze_line, analyze_song};
+//!
+//! // Analyze a single line
+//! let rhythm = analyze_line("Т+ёплое м+есто, но +улицы жд+ут");
+//! println!("{}", rhythm); // Shows stress pattern and detected feet
+//!
+//! // Analyze multiple lines to detect dominant meter
+//! let lines = vec!["Т+ёплое м+есто", "но +улицы жд+ут"];
+//! let song_rhythm = analyze_song(&lines.iter().map(|s| *s).collect::<Vec<_>>());
+//! println!("{}", song_rhythm);
+//! ```
+//!
+//! # Key Types
+//!
+//! - [`AmdmClient`] - HTTP client for amdm.ru with search, song, and artist fetching
+//! - [`Song`] - A song with metadata, sections, lyrics, and chord placements
+//! - [`SearchResult`] / [`SearchResults`] - Search results with pagination
+//! - [`ArtistPage`] - An artist's page with their song listings
+//! - [`Chord`], [`Note`], [`ChordQuality`] - Parsed chord representations
+//! - [`stress::StressEngine`] - Neural network-based Russian stress marker
+//! - [`stress::meter::Foot`], [`stress::meter::Beat`] - Poetic meter analysis types
+
 pub mod client;
 pub mod display;
 pub mod error;

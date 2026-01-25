@@ -14,6 +14,12 @@ pub struct OmographModel {
     tokenizer: Tokenizer,
 }
 
+impl std::fmt::Debug for OmographModel {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("OmographModel").finish_non_exhaustive()
+    }
+}
+
 impl OmographModel {
     pub fn load(model_dir: &Path) -> Result<Self, Box<dyn std::error::Error + Send + Sync>> {
         let session = Session::builder()?

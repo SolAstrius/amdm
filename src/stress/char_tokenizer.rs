@@ -3,7 +3,8 @@ use std::path::Path;
 
 /// Character-level tokenizer matching RUAccent's CharTokenizer.
 /// Vocab format: one token per line in vocab.txt.
-/// Special tokens: [pad]=0, [unk]=1, [bos]=2, [eos]=3 (by convention).
+/// Special tokens: `[pad]`=0, `[unk]`=1, `[bos]`=2, `[eos]`=3 (by convention).
+#[derive(Debug)]
 pub struct CharTokenizer {
     token_to_id: HashMap<String, i64>,
     bos_id: i64,
@@ -37,7 +38,7 @@ impl CharTokenizer {
         })
     }
 
-    /// Tokenize a word into character IDs with [bos] and [eos].
+    /// Tokenize a word into character IDs with `[bos]` and `[eos]`.
     pub fn encode(&self, text: &str) -> CharTokenizerOutput {
         let lower = text.to_lowercase();
         let mut ids = Vec::with_capacity(lower.chars().count() + 2);

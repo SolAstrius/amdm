@@ -32,7 +32,7 @@ pub fn split_sentences(text: &str) -> Vec<String> {
 }
 
 /// Split a sentence into words and separators.
-/// Returns (words, separators) where separators[i] is what's between words[i] and words[i+1].
+/// Returns (words, separators) where `separators[i]` is what's between `words[i]` and `words[i+1]`.
 pub fn split_words(text: &str) -> (Vec<String>, Vec<String>) {
     let mut words = Vec::new();
     let mut separators = Vec::new();
