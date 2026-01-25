@@ -16,7 +16,11 @@
       "Bash(git commit*)",
       "Bash(git push*)",
       "Bash(gh repo*)",
-      "Bash(gh pr*)"
+      "Bash(gh pr*)",
+      "WebFetch(domain:amdm.ru)",
+      "WebFetch(domain:docs.rs)",
+      "WebFetch(domain:crates.io)",
+      "WebFetch(domain:doc.rust-lang.org)"
     ],
     "deny": []
   }
