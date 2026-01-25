@@ -13,25 +13,25 @@ Rust client for [amdm.ru](https://amdm.ru) (Russian guitar chord database) with 
 
 ```bash
 # Search for songs
-amdm "кино группа крови"
+amdm "мельница голубая трава"
 
 # Show full lyrics with chords
-amdm show "кино группа крови"
+amdm show "мельница голубая трава"
 
 # Show Nth search result
-amdm show "кино" 3
+amdm show "мельница" 3
 
 # Fetch artist page
-amdm artist kino
+amdm artist melnitsa
 
 # Output as JSON
-amdm show "кино" --json
+amdm show "мельница" --json
 
 # Add stress marks to lyrics (downloads models on first use)
-amdm show "кино группа крови" --stress
+amdm show "мельница голубая трава" --stress
 
 # Show meter analysis
-amdm show "кино группа крови" --meter
+amdm show "мельница голубая трава" --meter
 ```
 
 ## Library Usage
@@ -44,7 +44,7 @@ async fn main() -> Result<()> {
     let client = AmdmClient::new()?;
 
     // Search for songs
-    let results = client.search("кино", 1).await?;
+    let results = client.search("мельница", 1).await?;
 
     // Fetch a song
     if let Some(result) = results.results.first() {
