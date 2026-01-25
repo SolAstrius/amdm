@@ -2,8 +2,10 @@
 name = "amdm-rs"
 version = "0.1.0"
 edition = "2024"
+authors = ["Sol Astrius Phoenix <me@danielsol.dev>"]
 description = "Rust client for amdm.ru with Russian lyrics stress marking and meter analysis"
 license = "MIT"
+readme = "README.md"
 repository = "https://github.com/SolAstrius/amdm-rs"
 keywords = ["russian", "lyrics", "chords", "stress", "nlp"]
 categories = ["text-processing", "parser-implementations"]
