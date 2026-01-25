@@ -26,7 +26,7 @@
 //! # Example
 //!
 //! ```no_run
-//! # fn main() -> Result<(), Box<dyn std::error::Error>> {
+//! # fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
 //! use amdm::stress::{StressEngine, download, stress_marks_to_acute};
 //!
 //! // Ensure models are downloaded
@@ -77,7 +77,7 @@ use token_classifier::TokenClassifier;
 /// # Example
 ///
 /// ```no_run
-/// # fn main() -> Result<(), Box<dyn std::error::Error>> {
+/// # fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
 /// use amdm::stress::{StressEngine, download};
 ///
 /// let model_dir = download::cache_dir();
@@ -134,7 +134,7 @@ impl StressEngine {
     /// # Example
     ///
     /// ```no_run
-    /// # fn main() -> Result<(), Box<dyn std::error::Error>> {
+    /// # fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     /// use amdm::stress::{StressEngine, download};
     /// use std::path::Path;
     ///
@@ -189,7 +189,7 @@ impl StressEngine {
     /// # Example
     ///
     /// ```no_run
-    /// # fn main() -> Result<(), Box<dyn std::error::Error>> {
+    /// # fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     /// use amdm::stress::{StressEngine, download};
     ///
     /// let mut engine = StressEngine::load(&download::cache_dir())?;

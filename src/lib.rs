@@ -59,7 +59,7 @@
 //!
 #![cfg_attr(feature = "stress", doc = "```no_run")]
 #![cfg_attr(not(feature = "stress"), doc = "```ignore")]
-//! # fn main() -> Result<(), Box<dyn std::error::Error>> {
+//! # fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
 //! use amdm::stress::{StressEngine, download};
 //! use std::path::Path;
 //!
@@ -126,4 +126,7 @@ pub use model::song::{
     AuthorComment, ChordPlacement, SectionHeader, SectionKind, Song, SongLine, SongMeta,
     SongSection,
 };
-pub use model::types::{ArtistSlug, SongId, SongSlug, Tonality, ViewCount};
+pub use model::types::{
+    ArtistSlug, ArtistSlugError, SongId, SongIdError, SongSlug, SongSlugError, Tonality,
+    TonalityError, ViewCount,
+};

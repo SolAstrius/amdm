@@ -76,7 +76,7 @@ pub fn cache_dir() -> PathBuf {
 /// # Example
 ///
 /// ```no_run
-/// # fn main() -> Result<(), Box<dyn std::error::Error>> {
+/// # fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
 /// # tokio_test::block_on(async {
 /// use amdm::stress::download::ensure_models;
 ///

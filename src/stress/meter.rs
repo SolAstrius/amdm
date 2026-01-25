@@ -245,7 +245,7 @@ pub fn stress_pattern(line: &str) -> Vec<Beat> {
 /// ```
 /// use amdm::stress::meter::{stress_pattern, pattern_str};
 ///
-/// let pattern = stress_pattern("+а б+а");
+/// let pattern = stress_pattern("+а ба б+а");
 /// assert_eq!(pattern_str(&pattern), "—∪—");
 /// ```
 pub fn pattern_str(pattern: &[Beat]) -> String {
