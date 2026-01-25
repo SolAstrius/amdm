@@ -3,7 +3,9 @@ use std::fmt;
 use crate::model::artist::ArtistPage;
 use crate::model::search::SearchResults;
 use crate::model::song::{Song, SongLine, SongSection};
-use crate::stress::meter::{SongRhythm, LineRhythm};
+
+#[cfg(feature = "stress")]
+use crate::stress::meter::{LineRhythm, SongRhythm};
 
 /// Display wrapper for search results.
 #[derive(Debug)]
@@ -143,9 +145,13 @@ impl fmt::Display for ArtistDisplay<'_> {
 }
 
 /// Display wrapper for meter/rhythm analysis alongside song lyrics.
+///
+/// Requires the `stress` feature.
+#[cfg(feature = "stress")]
 #[derive(Debug)]
 pub struct MeterDisplay<'a>(pub &'a Song, pub &'a SongRhythm);
 
+#[cfg(feature = "stress")]
 impl fmt::Display for MeterDisplay<'_> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let song = self.0;
@@ -176,6 +182,7 @@ impl fmt::Display for MeterDisplay<'_> {
     }
 }
 
+#[cfg(feature = "stress")]
 fn fmt_meter_line(f: &mut fmt::Formatter<'_>, line: &SongLine, lr: &LineRhythm) -> fmt::Result {
     // Skip very short lines (section labels, interjections) — not useful for rhythm
     if lr.syllable_count < 3 {

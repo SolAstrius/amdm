@@ -5,7 +5,15 @@
 //! - **Web scraping client** for amdm.ru, a popular Russian guitar chord/lyrics database
 //! - **Chord parsing** with support for various chord notations (Am, C#m7, Dsus4, etc.)
 //! - **Russian stress marking** using neural network models (RUAccent) to add stress marks to lyrics
+//!   *(requires `stress` feature, enabled by default)*
 //! - **Meter analysis** to detect poetic feet (iamb, trochee, dactyl, etc.) in stressed text
+//!   *(requires `stress` feature)*
+//!
+//! # Feature Flags
+//!
+//! - **`stress`** *(enabled by default)* — Enables the [`stress`] module with neural network-based
+//!   Russian stress marking and meter analysis. Disable with `default-features = false` to reduce
+//!   dependencies if you only need the HTTP client.
 //!
 //! # Quick Start
 //!
@@ -44,10 +52,13 @@
 //!
 //! # Stress Marking
 //!
+//! *(Requires `stress` feature, enabled by default)*
+//!
 //! Add stress marks to Russian text using the [`stress`] module. The stress engine uses
 //! neural network models from the [RUAccent](https://github.com/ruaccent) project.
 //!
-//! ```no_run
+#![cfg_attr(feature = "stress", doc = "```no_run")]
+#![cfg_attr(not(feature = "stress"), doc = "```ignore")]
 //! # fn main() -> Result<(), Box<dyn std::error::Error>> {
 //! use amdm::stress::{StressEngine, download};
 //! use std::path::Path;
@@ -67,9 +78,12 @@
 //!
 //! # Meter Analysis
 //!
+//! *(Requires `stress` feature)*
+//!
 //! Analyze the rhythmic structure of stressed text:
 //!
-//! ```
+#![cfg_attr(feature = "stress", doc = "```")]
+#![cfg_attr(not(feature = "stress"), doc = "```ignore")]
 //! use amdm::stress::meter::{analyze_line, analyze_song};
 //!
 //! // Analyze a single line
@@ -89,6 +103,8 @@
 //! - [`SearchResult`] / [`SearchResults`] - Search results with pagination
 //! - [`ArtistPage`] - An artist's page with their song listings
 //! - [`Chord`], [`Note`], [`ChordQuality`] - Parsed chord representations
+//!
+//! With the `stress` feature enabled:
 //! - [`stress::StressEngine`] - Neural network-based Russian stress marker
 //! - [`stress::meter::Foot`], [`stress::meter::Beat`] - Poetic meter analysis types
 
@@ -97,6 +113,8 @@ pub mod display;
 pub mod error;
 pub mod model;
 pub(crate) mod parse;
+
+#[cfg(feature = "stress")]
 pub mod stress;
 
 pub use client::AmdmClient;

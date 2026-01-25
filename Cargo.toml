@@ -11,15 +11,14 @@ repository = "https://github.com/SolAstrius/amdm"
 keywords = ["russian", "lyrics", "chords", "stress", "nlp"]
 categories = ["text-processing", "parser-implementations"]
 
+[features]
+default = ["stress"]
+stress = ["dep:dirs", "dep:flate2", "dep:ndarray", "dep:ort", "dep:ort-sys", "dep:tokenizers"]
+
 [dependencies]
 derive_more = { version = "2.1.1", features = ["full"] }
-dirs = "6"
 ego-tree = "0.10.0"
-flate2 = "1"
 nutype = { version = "0.6.2", features = ["serde"] }
-ort = { version = "2.0.0-rc.11", features = ["ndarray", "std"], default-features = false }
-ort-sys = { version = "=2.0.0-rc.11", features = ["download-binaries", "tls-rustls"], default-features = false }
-ndarray = "0.16"
 regex = "1"
 reqwest = { version = "0.13.1", default-features = false, features = ["cookies", "rustls", "webpki-roots"] }
 scraper = "0.25.0"
@@ -27,6 +26,13 @@ serde = { version = "1.0.228", features = ["derive"] }
 serde_json = "1.0.149"
 strum = { version = "0.27.2", features = ["derive"] }
 thiserror = "2.0.18"
-tokenizers = { version = "0.22", default-features = false, features = ["onig"] }
 tokio = { version = "1.49.0", features = ["full"] }
 url = "2.5.8"
+
+# Optional dependencies for stress marking feature
+dirs = { version = "6", optional = true }
+flate2 = { version = "1", optional = true }
+ndarray = { version = "0.16", optional = true }
+ort = { version = "2.0.0-rc.11", features = ["ndarray", "std"], default-features = false, optional = true }
+ort-sys = { version = "=2.0.0-rc.11", features = ["download-binaries", "tls-rustls"], default-features = false, optional = true }
+tokenizers = { version = "0.22", default-features = false, features = ["onig"], optional = true }
